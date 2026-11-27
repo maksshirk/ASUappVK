@@ -406,7 +406,7 @@ app.get('/api/allusers', async (req, res) => {
         }
 
         const allUsersList = await User.find({})
-            .select('vkUserId name last_name photoUrl photo200 unit user_group fakultet category')
+            .select('vkUserId name last_name photoUrl photo200 unit user_group fakultet category createdAt lastVisit')
             .sort({ last_name: 1, name: 1 })
             .lean();   // ← добавлено .lean() для скорости и чистых объектов
 
@@ -442,6 +442,8 @@ app.get('/api/allusers', async (req, res) => {
                 user_group: user.user_group || null,
                 fakultet: user.fakultet || null,
                 category: user.category || null,
+                createdAt: user.createdAt,
+                lastVisit: user.lastVisit,
             };
 
             // Предупреждение, если у пользователя нет важных полей
