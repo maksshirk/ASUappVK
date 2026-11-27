@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Tester — asuvkapp.ru</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0;
+    min-height: 100vh;
+  }
+  h1 { font-size: 22px; margin: 0 0 8px; color: #38bdf8; }
+  .subtitle { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+
+  .base-url-box {
+    background: #1e293b; padding: 12px 16px; border-radius: 8px;
+    margin-bottom: 20px; display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap;
+  }
+  .base-url-box label { font-size: 13px; color: #94a3b8; }
+  .base-url-box input {
+    flex: 1; min-width: 250px; padding: 8px 12px; border-radius: 6px;
+    border: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+    font-family: 'Courier New', monospace; font-size: 13px;
+  }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+
+  .card {
+    background: #1e293b; border-radius: 8px; padding: 14px;
+    border-left: 4px solid #475569;
+  }
+  .card.get { border-left-color: #22c55e; }
+  .card.post { border-left-color: #f59e0b; }
+  .card.put { border-left-color: #3b82f6; }
+
+  .method {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 4px; margin-right: 8px;
+    font-family: monospace;
+  }
+  .method.get { background: #22c55e; color: #052e16; }
+  .method.post { background: #f59e0b; color: #451a03; }
+  .method.put { background: #3b82f6; color: #eff6ff; }
+
+  .path {
+    font-family: 'Courier New', monospace; font-size: 13px; color: #cbd5e1;
+  }
+  .card p { font-size: 12px; color: #94a3b8; margin: 6px 0 10px; }
+
+  .card textarea {
+    width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #334155;
+    background: #0f172a; color: #e2e8f0; font-family: 'Courier New', monospace;
+    font-size: 12px; resize: vertical; min-height: 60px; margin-bottom: 8px;
+  }
+
+  button {
+    background: #38bdf8; color: #0c4a6e; border: none; padding: 8px 16px;
+    border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: #0ea5e9; }
+  button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+
+  .status-badge {
+    display: inline-block; font-size: 11px; padding: 2px 8px;
+    border-radius: 4px; margin-left: 8px; font-family: monospace;
+    font-weight: 700;
+  }
+  .status-2xx { background: #22c55e; color: #052e16; }
+  .status-3xx { background: #3b82f6; color: #eff6ff; }
+  .status-4xx { background: #f59e0b; color: #451a03; }
+  .status-5xx { background: #ef4444; color: #fff; }
+  .status-err { background: #7f1d1d; color: #fecaca; }
+  .status-loading { background: #475569; color: #cbd5e1; }
+
+  .result-box {
+    background: #1e293b; border-radius: 8px; padding: 14px;
+    margin-bottom: 20px;
+  }
+  .result-box h2 {
+    font-size: 14px; margin: 0 0 10px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  pre {
+    background: #0f172a; padding: 12px; border-radius: 6px;
+    overflow-x: auto; font-size: 12px; margin: 0; max-height: 400px;
+    overflow-y: auto; color: #a5f3fc; white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .summary {
+    background: #1e293b; border-radius: 8px; padding: 14px; margin-bottom: 20px;
+    border-left: 4px solid #38bdf8;
+  }
+  .summary h2 { font-size: 14px; margin: 0 0 10px; color: #38bdf8; }
+  .summary table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .summary th, .summary td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid #334155;
+  }
+  .summary th { color: #94a3b8; font-weight: 600; }
+  .summary td.ok { color: #22c55e; font-weight: 600; }
+  .summary td.fail { color: #ef4444; font-weight: 600; }
+  .summary td.pending { color: #94a3b8; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+
+  .note {
+    background: #422006; border-left: 4px solid #f59e0b; padding: 12px;
+    border-radius: 6px; font-size: 12px; color: #fde68a; margin-bottom: 20px;
+  }
+  .note code {
+    background: #1c1207; padding: 1px 6px; border-radius: 3px;
+    font-family: monospace; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧪 API Tester — asuvkapp.ru</h1>
+<p class="subtitle">Проверка эндпоинтов через браузер. Результаты видны в консоли и на странице.</p>
+
+<div class="note">
+  <strong>Важно:</strong> если открываешь через CDN и видишь <code>ERR_HTTP2_PROTOCOL_ERROR 200 (OK)</code> —
+  сравнение с прямым запросом на сервер покажет, что именно ломает CDN.
+  Для прямого запроса замени базовый URL на <code>http://IP_сервера:5000</code>.
+</div>
+
+<div class="base-url-box">
+  <label for="baseUrl">Базовый URL:</label>
+  <input id="baseUrl" value="https://asuvkapp.ru" />
+  <button onclick="resetBaseUrl()">↺ Сброс</button>
+</div>
+
+<div class="btn-row">
+  <button onclick="runAll()">▶ Запустить все тесты</button>
+  <button onclick="clearAll()">🗑 Очистить результаты</button>
+</div>
+
+<!-- СВОДКА -->
+<div class="summary" id="summary" style="display:none;">
+  <h2>📊 Сводка</h2>
+  <table>
+    <thead>
+      <tr><th>Эндпоинт</th><th>Метод</th><th>Статус</th><th>Время, мс</th><th>Размер, байт</th></tr>
+    </thead>
+    <tbody id="summaryBody"></tbody>
+  </table>
+</div>
+
+<!-- КАРТОЧКИ -->
+<div class="grid" id="cards"></div>
+
+<!-- РЕЗУЛЬТАТ -->
+<div class="result-box">
+  <h2>📄 Последний ответ (raw)</h2>
+  <pre id="output">// Нажми кнопку в карточке, чтобы выполнить запрос</pre>
+</div>
+
+<script>
+const DEFAULT_BASE = 'https://asuvkapp.ru';
+
+const endpoints = [
+  {
+    id: 'saveUser',
+    method: 'POST',
+    path: '/api/save-user',
+    desc: 'Создание/обновление пользователя (маленький ответ ~600 B)',
+    body: { vkUserId: 999001, firstName: 'Browser', lastName: 'Test' },
+  },
+  {
+    id: 'allUsers',
+    method: 'GET',
+    path: '/api/allusers',
+    desc: 'Список всех пользователей (большой ответ ~200 КБ) — самый вероятный источник ERR_HTTP2_PROTOCOL_ERROR',
+    body: null,
+  },
+  {
+    id: 'updateUser',
+    method: 'PUT',
+    path: '/api/user/update',
+    desc: 'Обновление профиля (проверяет, пропускает ли CDN метод PUT)',
+    body: {
+      vkUserId: 999001,
+      category: 'Курсант',
+      unit: 'Командир 1 отделения',
+      year_nabor: 2024,
+      fakultet: 9,
+      kafedra: 1,
+      podgruppa: 'Подгруппы нет (одна специализация)',
+      name: 'Browser',
+      last_name: 'Test',
+    },
+  },
+  {
+    id: 'doklad',
+    method: 'POST',
+    path: '/api/doklad',
+    desc: 'Отправить доклад (проверяет POST + работу с Facts)',
+    body: { vkUserId: 999001 },
+  },
+  {
+    id: 'status',
+    method: 'POST',
+    path: '/api/status',
+    desc: 'Смена статуса',
+    body: { vkUserId: 999001, status: 'В сети' },
+  },
+  {
+    id: 'subordinates',
+    method: 'POST',
+    path: '/api/doklad/subordinates',
+    desc: 'Список подчинённых (требует существующего vkUserId)',
+    body: { vkUserId: 999001 },
+  },
+];
+
+// ---------- РЕНДЕР КАРТОЧЕК ----------
+const cardsEl = document.getElementById('cards');
+endpoints.forEach(ep => {
+  const card = document.createElement('div');
+  card.className = 'card ' + ep.method.toLowerCase();
+  card.innerHTML = `
+    <div>
+      <span class="method ${ep.method.toLowerCase()}">${ep.method}</span>
+      <span class="path">${ep.path}</span>
+      <span class="status-badge status-loading" id="badge-${ep.id}">—</span>
+    </div>
+    <p>${ep.desc}</p>
+    ${ep.body ? `<textarea id="body-${ep.id}">${JSON.stringify(ep.body, null, 2)}</textarea>` : ''}
+    <button id="btn-${ep.id}" onclick="runOne('${ep.id}')">Выполнить</button>
+  `;
+  cardsEl.appendChild(card);
+});
+
+// ---------- УТИЛИТЫ ----------
+function getBase() {
+  return document.getElementById('baseUrl').value.replace(/\/+$/, '');
+}
+function resetBaseUrl() {
+  document.getElementById('baseUrl').value = DEFAULT_BASE;
+}
+function setBadge(id, text, cls) {
+  const b = document.getElementById('badge-' + id);
+  b.textContent = text;
+  b.className = 'status-badge ' + cls;
+}
+function setOutput(obj) {
+  document.getElementById('output').textContent =
+    typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+}
+
+// ---------- ОДИН ЗАПРОС ----------
+async function runOne(id) {
+  const ep = endpoints.find(e => e.id === id);
+  const btn = document.getElementById('btn-' + id);
+  const bodyEl = document.getElementById('body-' + id);
+
+  btn.disabled = true;
+  setBadge(id, '…', 'status-loading');
+  const start = performance.now();
+
+  try {
+    const opts = { method: ep.method, headers: {} };
+    if (ep.body) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = bodyEl ? bodyEl.value : JSON.stringify(ep.body);
+    }
+
+    const res = await fetch(getBase() + ep.path, opts);
+    const ms = Math.round(performance.now() - start);
+
+    // читаем текст, чтобы потом попробовать распарсить JSON
+    const text = await res.text();
+    let parsed = text;
+    try { parsed = JSON.parse(text); } catch (_) {}
+
+    const size = new Blob([text]).size;
+    const cls = res.status >= 500 ? 'status-5xx'
+              : res.status >= 400 ? 'status-4xx'
+              : res.status >= 300 ? 'status-3xx'
+              : 'status-2xx';
+    setBadge(id, res.status + ' · ' + ms + 'ms', cls);
+
+    setOutput({
+      endpoint: ep.method + ' ' + ep.path,
+      status: res.status,
+      statusText: res.statusText,
+      timeMs: ms,
+      sizeBytes: size,
+      headers: Object.fromEntries(res.headers.entries()),
+      body: parsed,
+    });
+
+    addSummaryRow(ep, res.status, ms, size, true);
+    return { ok: true, status: res.status, ms, size };
+  } catch (err) {
+    const ms = Math.round(performance.now() - start);
+    setBadge(id, 'ERR · ' + ms + 'ms', 'status-err');
+    setOutput({
+      endpoint: ep.method + ' ' + ep.path,
+      error: String(err),
+      hint: 'Если это ERR_HTTP2_PROTOCOL_ERROR — проблема на пути клиент→CDN. Сравни с прямым запросом на сервер.',
+    });
+    addSummaryRow(ep, 'ERR', ms, 0, false);
+    return { ok: false, status: 'ERR', ms, size: 0 };
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- СВОДКА ----------
+const summaryRows = {};
+function addSummaryRow(ep, status, ms, size, ok) {
+  const summary = document.getElementById('summary');
+  summary.style.display = 'block';
+  const tbody = document.getElementById('summaryBody');
+
+  if (!summaryRows[ep.id]) {
+    const tr = document.createElement('tr');
+    tr.id = 'row-' + ep.id;
+    tr.innerHTML = `
+      <td>${ep.path}</td>
+      <td><span class="method ${ep.method.toLowerCase()}">${ep.method}</span></td>
+      <td class="pending" id="st-${ep.id}">—</td>
+      <td id="ms-${ep.id}">—</td>
+      <td id="sz-${ep.id}">—</td>
+    `;
+    tbody.appendChild(tr);
+    summaryRows[ep.id] = true;
+  }
+  const st = document.getElementById('st-' + ep.id);
+  st.textContent = status;
+  st.className = ok ? (status >= 200 && status < 300 ? 'ok' : 'pending') : 'fail';
+  document.getElementById('ms-' + ep.id).textContent = ms;
+  document.getElementById('sz-' + ep.id).textContent = size;
+}
+
+// ---------- ВСЕ ТЕСТЫ ----------
+async function runAll() {
+  for (const ep of endpoints) {
+    await runOne(ep.id);
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+
+function clearAll() {
+  document.getElementById('summary').style.display = 'none';
+  document.getElementById('summaryBody').innerHTML = '';
+  Object.keys(summaryRows).forEach(k => delete summaryRows[k]);
+  document.getElementById('output').textContent = '// Результаты очищены';
+  endpoints.forEach(ep => setBadge(ep.id, '—', 'status-loading'));
+}
+</script>
+
+</body>
+</html>
