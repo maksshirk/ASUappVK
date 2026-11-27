@@ -21,6 +21,8 @@ interface AllUser {
   unit?: string;
   user_group?: string;
   fakultet?: string;
+  createdAt?: string;
+  lastVisit?: string;
 }
 
 interface CheckAllUsersModalProps {
@@ -117,9 +119,11 @@ export const CheckAllUsersModal: React.FC<CheckAllUsersModalProps> = ({
                   before={<Avatar src={u.photoUrl} size={48} />}
                   subtitle={
                     <Text style={{ color: 'var(--vkui--color_text_subtle)' }}>
-                      {u.unit || '—'}
-                      {u.user_group && ` • ${u.user_group}`}
-                      {u.fakultet && ` • Факультет ${u.fakultet}`}
+                      <div>{u.unit || '—'}</div>
+                      {u.user_group && <div>{u.user_group}</div>}
+                      {u.fakultet && <div>Факультет {u.fakultet}</div>}
+                      {u.createdAt && <div>Зарегистрирован: {u.createdAt}</div>}
+                      {u.lastVisit && <div>Последний раз в сети: {u.lastVisit}</div>}
                     </Text>
                   }
                 >
